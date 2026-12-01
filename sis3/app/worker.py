@@ -47,6 +47,40 @@ def emit(level, event_name, **fields):
                                "task": TASK, **fields}))
 
 
+METRIC_NAMESPACE = os.environ.get("METRIC_NAMESPACE", "CourseProject/Orders")
+ENV_NAME = os.environ.get("ENV_NAME", "dev")
+
+
+def emit_metric(name, value, unit="Count", **context):
+    """Embedded Metric Format: one stdout line that CloudWatch Logs turns into a
+    metric asynchronously.
+
+    Chosen over PutMetricData because the container already ships its logs to
+    CloudWatch: EMF needs no synchronous API call in the processing path and no
+    cloudwatch:PutMetricData permission on the task role. Two dimensions only —
+    Environment and Outcome — because a dimension with unbounded values (an
+    orderId, say) creates a new metric per value and bills for each one. The
+    orderId travels in the same event as plain context, which is the property
+    that makes EMF worth using.
+    """
+    log.info(json.dumps({
+        "_aws": {
+            "Timestamp": int(time.time() * 1000),
+            "CloudWatchMetrics": [{
+                "Namespace": METRIC_NAMESPACE,
+                "Dimensions": [["Environment", "Outcome"]],
+                "Metrics": [{"Name": name, "Unit": unit}],
+            }],
+        },
+        "Environment": ENV_NAME,
+        "Outcome": context.pop("outcome", "applied"),
+        name: value,
+        "codeVersion": CODE_VERSION,
+        "task": TASK,
+        **context,
+    }))
+
+
 def bump(key, n=1):
     with _lock:
         STATS[key] += n
@@ -116,6 +150,7 @@ def poll_loop(n):
             emit(logging.INFO, "batch.received", thread=n, batchSize=len(msgs))
 
         for m in msgs:
+            t0 = time.time()
             mid = m["MessageId"]
             try:
                 detail = parse_detail(m["Body"])
@@ -130,13 +165,20 @@ def poll_loop(n):
                 bump("applied")
                 emit(logging.INFO, "order.applied", dedupKey=detail["orderId"],
                      account=detail["account"], amount=str(detail["total"]), messageId=mid)
+                emit_metric("OrdersProcessed", 1, outcome="applied",
+                            orderId=detail["orderId"],
+                            latencyMs=round((time.time() - t0) * 1000, 1))
             except ClientError as e:
                 if e.response["Error"]["Code"] == "TransactionCanceledException" and is_duplicate(e):
                     bump("duplicates")
                     emit(logging.INFO, "order.duplicate.skipped",
                          dedupKey=detail["orderId"], messageId=mid)
+                    emit_metric("OrdersProcessed", 1, outcome="duplicate",
+                                orderId=detail["orderId"])
                 else:
                     bump("failed")
+                    emit_metric("OrdersProcessed", 1, outcome="failed",
+                                orderId=detail["orderId"])
                     emit(logging.ERROR, "order.failed", dedupKey=detail["orderId"],
                          messageId=mid, error=e.response["Error"]["Code"],
                          cancellationReasons=[r.get("Code") for r in

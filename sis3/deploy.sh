@@ -62,6 +62,7 @@ aws cloudformation deploy \
   --stack-name "${APP_STACK}" \
   --region "${REGION}" \
   --capabilities CAPABILITY_NAMED_IAM \
+  --tags Project=cad-course Environment="${ENV_NAME}" Owner=a_begimkulov \
   --no-fail-on-empty-changeset \
   ${CFN_ROLE_ARN:+--role-arn "${CFN_ROLE_ARN}"} \
   --parameter-overrides \
