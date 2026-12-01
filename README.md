@@ -67,6 +67,31 @@ named service role, which is the principal holding the breadth.
 > `cd sis3 && ./teardown.sh dev`. Commits that touch only documentation do not
 > trigger it.
 
+## Practice 8 and SIS 4 — observability
+The signals that answer three production questions, all declared in the SIS 4
+template rather than clicked into the console: EMF custom metrics from both the
+producer and the consumer under one namespace with two bounded dimensions, a
+traced REST API in front of a Lambda publisher (REST because HTTP APIs have no
+X-Ray support), four alarms on symptoms wired to an SNS topic, and a dashboard
+carrying traffic, errors, latency, saturation, the alarms and a Logs Insights
+query.
+
+- `sis3/observability/dashboard.json` — the dashboard, exported from the
+  deployed stack so a change to it shows up in a diff
+- `sis3/observability/queries.md` — three saved Logs Insights queries, with the
+  log groups each one scopes to and why that matters at $0.005 per GB scanned
+
+Stack tags `Project`, `Environment` and `Owner` make the cost attributable per
+environment. Every unit price in the SIS 4 estimate was read from the Price List
+API for `eu-north-1`, not taken from the lecture's `us-east-1` figures: log
+ingestion here is $0.54/GB and a REST API is $3.50 per million against an HTTP
+API's $1.06.
+
+> One step is not code and cannot be: an SNS email subscription deploys in
+> `PendingConfirmation` and must be confirmed from the mailbox. The stack reports
+> `CREATE_COMPLETE` either way, so check the subscription before trusting the
+> alarm.
+
 ## Notes
 No credentials are stored in this repository. The secret value lives only in
 AWS Secrets Manager; access keys live only in `~/.aws/credentials` on the

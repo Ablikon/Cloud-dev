@@ -1,0 +1,282 @@
+{
+    "widgets": [
+        {
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "width": 24,
+            "height": 1,
+            "properties": {
+                "markdown": "## cad-sis4-dev - traffic, errors, latency, saturation"
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 1,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Traffic - orders accepted and processed",
+                "region": "eu-north-1",
+                "stat": "Sum",
+                "period": 60,
+                "view": "timeSeries",
+                "metrics": [
+                    [
+                        "CourseProject/Orders",
+                        "OrdersAccepted",
+                        "Environment",
+                        "dev",
+                        "Outcome",
+                        "accepted"
+                    ],
+                    [
+                        "CourseProject/Orders",
+                        "OrdersProcessed",
+                        "Environment",
+                        "dev",
+                        "Outcome",
+                        "applied"
+                    ],
+                    [
+                        "CourseProject/Orders",
+                        "OrdersProcessed",
+                        "Environment",
+                        "dev",
+                        "Outcome",
+                        "duplicate"
+                    ],
+                    [
+                        "AWS/ApiGateway",
+                        "Count",
+                        "ApiName",
+                        "cad-sis4-dev-orders",
+                        "Stage",
+                        "dev"
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "metric",
+            "x": 8,
+            "y": 1,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Errors - 5xx, failed orders, dead letters",
+                "region": "eu-north-1",
+                "stat": "Sum",
+                "period": 60,
+                "view": "timeSeries",
+                "metrics": [
+                    [
+                        "AWS/ApiGateway",
+                        "5XXError",
+                        "ApiName",
+                        "cad-sis4-dev-orders",
+                        "Stage",
+                        "dev"
+                    ],
+                    [
+                        "AWS/ApiGateway",
+                        "4XXError",
+                        "ApiName",
+                        "cad-sis4-dev-orders",
+                        "Stage",
+                        "dev"
+                    ],
+                    [
+                        "CourseProject/Orders",
+                        "OrdersProcessed",
+                        "Environment",
+                        "dev",
+                        "Outcome",
+                        "failed"
+                    ],
+                    [
+                        "AWS/SQS",
+                        "ApproximateNumberOfMessagesVisible",
+                        "QueueName",
+                        "cad-sis3-dev-orders-dlq",
+                        {
+                            "stat": "Maximum"
+                        }
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "metric",
+            "x": 16,
+            "y": 1,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Latency - p95 and p99, not average",
+                "region": "eu-north-1",
+                "period": 60,
+                "view": "timeSeries",
+                "metrics": [
+                    [
+                        "AWS/ApiGateway",
+                        "Latency",
+                        "ApiName",
+                        "cad-sis4-dev-orders",
+                        "Stage",
+                        "dev",
+                        {
+                            "stat": "p95"
+                        }
+                    ],
+                    [
+                        "AWS/ApiGateway",
+                        "Latency",
+                        "ApiName",
+                        "cad-sis4-dev-orders",
+                        "Stage",
+                        "dev",
+                        {
+                            "stat": "p99"
+                        }
+                    ],
+                    [
+                        "AWS/Lambda",
+                        "Duration",
+                        "FunctionName",
+                        "cad-sis4-dev-order-api",
+                        {
+                            "stat": "p95"
+                        }
+                    ],
+                    [
+                        "AWS/ApplicationELB",
+                        "TargetResponseTime",
+                        "LoadBalancer",
+                        "app/cad-sis3-dev-alb/cd99a5b7c2582d8c",
+                        {
+                            "stat": "p95"
+                        }
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 7,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Saturation - backlog age and task utilisation",
+                "region": "eu-north-1",
+                "period": 60,
+                "view": "timeSeries",
+                "metrics": [
+                    [
+                        "AWS/SQS",
+                        "ApproximateAgeOfOldestMessage",
+                        "QueueName",
+                        "cad-sis3-dev-orders",
+                        {
+                            "stat": "Maximum"
+                        }
+                    ],
+                    [
+                        "AWS/SQS",
+                        "ApproximateNumberOfMessagesVisible",
+                        "QueueName",
+                        "cad-sis3-dev-orders",
+                        {
+                            "stat": "Maximum"
+                        }
+                    ],
+                    [
+                        "AWS/ECS",
+                        "CPUUtilization",
+                        "ClusterName",
+                        "cad-sis3-dev",
+                        "ServiceName",
+                        "cad-sis3-dev-worker",
+                        {
+                            "stat": "Average"
+                        }
+                    ],
+                    [
+                        "AWS/ECS",
+                        "MemoryUtilization",
+                        "ClusterName",
+                        "cad-sis3-dev",
+                        "ServiceName",
+                        "cad-sis3-dev-worker",
+                        {
+                            "stat": "Average"
+                        }
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "metric",
+            "x": 8,
+            "y": 7,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Healthy targets behind the load balancer",
+                "region": "eu-north-1",
+                "period": 60,
+                "view": "timeSeries",
+                "stat": "Average",
+                "metrics": [
+                    [
+                        "AWS/ApplicationELB",
+                        "HealthyHostCount",
+                        "TargetGroup",
+                        "targetgroup/cad-sis3-dev-tg/de333e6d847aff3c",
+                        "LoadBalancer",
+                        "app/cad-sis3-dev-alb/cd99a5b7c2582d8c"
+                    ],
+                    [
+                        "AWS/ApplicationELB",
+                        "UnHealthyHostCount",
+                        "TargetGroup",
+                        "targetgroup/cad-sis3-dev-tg/de333e6d847aff3c",
+                        "LoadBalancer",
+                        "app/cad-sis3-dev-alb/cd99a5b7c2582d8c"
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "alarm",
+            "x": 16,
+            "y": 7,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Alarms",
+                "alarms": [
+                    "arn:aws:cloudwatch:eu-north-1:412004015750:alarm:cad-sis3-dev-dlq-not-empty",
+                    "arn:aws:cloudwatch:eu-north-1:412004015750:alarm:cad-sis3-dev-queue-backlog-age",
+                    "arn:aws:cloudwatch:eu-north-1:412004015750:alarm:cad-sis3-dev-unhealthy-targets",
+                    "arn:aws:cloudwatch:eu-north-1:412004015750:alarm:cad-sis4-dev-api-5xx"
+                ]
+            }
+        },
+        {
+            "type": "log",
+            "x": 0,
+            "y": 13,
+            "width": 24,
+            "height": 6,
+            "properties": {
+                "title": "Order outcomes by type, last hour",
+                "region": "eu-north-1",
+                "view": "table",
+                "query": "SOURCE '/ecs/cad-sis3-dev-worker' | fields @timestamp, event, dedupKey\n| filter ispresent(event)\n| stats count(*) as events by event\n| sort events desc"
+            }
+        }
+    ]
+}
